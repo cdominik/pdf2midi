@@ -174,3 +174,8 @@ Text after `#` at the start of a line is a comment.
     pdf2midi midi FILE           check a .notes (or MusicXML) file and write MIDI
     pdf2midi check FILE          only check
     pdf2midi compare A B         compare the pitches in two .notes files, bar by bar
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Audiveris, which `make install` downloads and
+`pdf2midi` runs as a separate program, has its own licence (AGPL).
