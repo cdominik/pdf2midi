@@ -1028,25 +1028,36 @@ def cmd_compare(opts):
     for i, bar in enumerate(a["bars"]):
         first.setdefault(bar["src"], i + 1)
     A, B = pitch_bags(a), pitch_bags(b)
+    key = (lambda m: m) if opts.exact else (lambda m: m % 12)
+    name = pitch_name if opts.exact else (lambda m: pitch_name(m).rstrip("-0123456789"))
     ndiff = 0
+
+    def show(where, only_a, only_b):
+        print("%-12s only in first: %-20s only in second: %s" % (
+            where, " ".join(name(m) for m in sorted(only_a)) or "-",
+            " ".join(name(m) for m in sorted(only_b)) or "-"))
+
     for src in A:
         if src not in B:
             print("%s: not in %s" % (src, opts.other))
             continue
-        if len(A[src]) == len(B[src]):
-            pairs = [("bar %d" % (first[src] + i), x, y) for i, (x, y) in enumerate(zip(A[src], B[src]))]
+        xs = [set(key(m) for m in bag) for bag in A[src]]
+        ys = [set(key(m) for m in bag) for bag in B[src]]
+        if len(xs) == len(ys):
+            # a pitch counts as missing only if the neighbouring bars lack it too
+            def near(sets, i):
+                return set().union(*sets[max(0, i - 1):i + 2])
+            for i in range(len(xs)):
+                only_a, only_b = xs[i] - near(ys, i), ys[i] - near(xs, i)
+                if only_a or only_b:
+                    ndiff += 1
+                    show("bar %d" % (first[src] + i), only_a, only_b)
         else:
-            pairs = [("%s (bars %d-%d, as a whole: bar counts differ)" % (src, first[src], first[src] + len(A[src]) - 1),
-                      sum(A[src], collections.Counter()), sum(B[src], collections.Counter()))]
-        for where, x, y in pairs:
-            only_a = sorted(set(x) - set(y))
-            only_b = sorted(set(y) - set(x))
-            if only_a or only_b:
+            x, y = set().union(*xs), set().union(*ys)
+            if x != y:
                 ndiff += 1
-                print("%-10s only in first: %-24s only in second: %s" % (
-                    where, " ".join(pitch_name(m) for m in only_a) or "-",
-                    " ".join(pitch_name(m) for m in only_b) or "-"))
-    print("%d places differ" % ndiff)
+                show("bars %d-%d" % (first[src], first[src] + len(xs) - 1), x - y, y - x)
+    print("%d places differ%s" % (ndiff, "" if opts.exact else " (octaves ignored; --exact compares them too)"))
     return 0
 
 
@@ -1090,6 +1101,7 @@ def main(argv=None):
                        "pitches (e.g. the voices against a piano reduction read with --only-bottom 2)")
     q.add_argument("file")
     q.add_argument("other")
+    q.add_argument("--exact", action="store_true", help="also report notes that differ only in octave")
 
     for p in (c, m):
         p.add_argument("--program", type=int, default=0, help="MIDI instrument number, 0-127 (default 0, piano)")

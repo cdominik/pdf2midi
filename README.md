@@ -106,10 +106,12 @@ compare:
     pdf2midi convert book.pdf --pages 5-12 --name may-piano --only-bottom 2 --voices P
     pdf2midi compare may.notes may-piano.notes
 
-This lists the bars in which the voices sing a pitch the piano does not
-play, or the other way round. The piano reading is uncorrected, so many
-differences are its own mistakes, but a real wrong note in the voices
-shows up here even when the bar adds up.
+This lists the bars in which the voices sing a note the piano does not
+play, or the other way round. Octaves are ignored and a note also counts
+as present if it is in a neighbouring bar, because the piano reading is
+an uncorrected draft (`--exact` is stricter). What remains is a short list
+of bars to look at again: a wrong accidental in a voice shows up here
+even though the bar adds up. Notes held by a tie are a common false alarm.
 
 ## The .notes format
 
