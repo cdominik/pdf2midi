@@ -96,6 +96,20 @@ what the checker found. Then:
 `convert` refuses to overwrite an existing `.notes` file, so your
 corrections are safe; `--force` recognises again from scratch.
 
+### Fixing a wrong note later
+
+Keep the `.notes` file next to the MIDI. When you find a mistake, edit
+the note in the `.notes` file and run
+
+    pdf2midi midi "Park - 3 So sweet a kiss.notes"
+
+This checks the file again, lists anything that does not add up, and
+overwrites the `.mid` of the same name beside it (`-o other.mid` writes
+somewhere else). Quote the name if it contains spaces. To check without
+writing a MIDI file:
+
+    pdf2midi check "Park - 3 So sweet a kiss.notes"
+
 Options worth knowing (see `pdf2midi convert --help` for all):
 
 | Option | Meaning |
