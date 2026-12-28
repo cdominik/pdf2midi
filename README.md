@@ -148,6 +148,9 @@ One block per bar, one line per voice. A note is `pitch/length`.
 On the `bar` line, write a time signature (`3/4`) or key signature
 (`key=-2` for two flats) where it changes. For music without a time
 signature give the bar's length in quarter notes instead: `bar 7  len=5`.
+`tempo=60` on a bar line changes the tempo from that bar on. The bar
+numbers are yours to choose (an upbeat can be `bar 0`, so that the
+numbers agree with the print); bars are played in file order.
 Text after `#` at the start of a line is a comment.
 
 ## Commands

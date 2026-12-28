@@ -557,6 +557,10 @@ HEADER = """\
 #   r/4 rest, R whole-bar rest, c4+e4/2 chord, ~ after a note = tied to next
 #   a second line of music on the same staff follows after &
 #   s/4 is a hole the recogniser left, ? is a bar it lost: fix both
+# On a bar line: 3/4 new time signature, key=-2 new key signature (flats
+# negative), tempo=60 new tempo, len=5 length in quarter notes of a bar
+# without time signature.  The bar number is yours to choose (an upbeat
+# can be bar 0); bars are played in the order they stand in the file.
 # Lines starting with #! are warnings from the checker; `pdf2midi midi`
 # replaces them on every run and changes nothing else in this file.
 """
@@ -645,13 +649,18 @@ def read_notes(path):
                 continue
             if s.startswith("bar"):
                 bar = dict(ts=ts, key=key, len=None, src=src, voices=collections.OrderedDict(), line=ln)
-                for tok in s.split()[2:]:
+                toks = s.split()
+                if len(toks) > 1 and re.match(r"^-?\d+$", toks[1]):
+                    bar["num"] = int(toks[1])
+                for tok in toks[2:]:
                     if re.match(r"^\d+/\d+$", tok):
                         ts = tuple(int(x) for x in tok.split("/"))
                         bar["ts"] = ts
                     elif tok.startswith("key="):
                         key = int(tok[4:])
                         bar["key"] = key
+                    elif tok.startswith("tempo="):
+                        bar["tempo"] = float(tok[6:])
                     elif tok.startswith("len="):
                         bar["len"] = F(tok[4:])
                         bar["fixed_len"] = True
@@ -844,6 +853,8 @@ def write_midi(score, path, flags, program=0, only=None):
         if bar["key"] is not None and bar["key"] != key:
             key = bar["key"]
             cond.append((tick(t), 3, _meta(0x59, struct.pack(">bB", key, 0))))
+        if bar.get("tempo"):
+            cond.append((tick(t), 4, _meta(0x51, struct.pack(">I", int(60000000 / bar["tempo"]))[1:])))
         t += bar["len"]
     tracks = [_track(cond)]
     chan = 0
@@ -865,11 +876,15 @@ def write_midi(score, path, flags, program=0, only=None):
 # Commands
 # ----------------------------------------------------------------------------
 
+def bar_label(score, bi):
+    return score["bars"][bi].get("num", bi + 1)
+
+
 def report(score, flags, out=sys.stdout):
     errs = [f for f in flags if f[0] == "E"]
     warns = [f for f in flags if f[0] == "W"]
     for sev, bi, v, msg in flags:
-        where = ("bar %d" % (bi + 1)) if bi is not None else "-"
+        where = ("bar %d" % bar_label(score, bi)) if bi is not None else "-"
         out.write("  %s %-8s %-4s %s\n" % ("ERROR  " if sev == "E" else "warning", where, v or "", msg))
     out.write("%d bars, %d voices (%s): %d errors, %d warnings\n" % (
         len(score["bars"]), len(score["voices"]), " ".join(score["voices"]), len(errs), len(warns)))
@@ -1026,7 +1041,7 @@ def cmd_compare(opts):
     check(b, [])
     first = {}
     for i, bar in enumerate(a["bars"]):
-        first.setdefault(bar["src"], i + 1)
+        first.setdefault(bar["src"], bar_label(a, i))
     A, B = pitch_bags(a), pitch_bags(b)
     key = (lambda m: m) if opts.exact else (lambda m: m % 12)
     name = pitch_name if opts.exact else (lambda m: pitch_name(m).rstrip("-0123456789"))
