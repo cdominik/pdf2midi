@@ -45,6 +45,21 @@ compare the whole file with the score, and listen to the result.
 Not handled: repeats and voltas are not played out (they are reported),
 tempo changes, dynamics, lyrics.
 
+## Letting Claude do the proofreading
+
+The repository contains a [Claude Code](https://claude.com/claude-code)
+skill, `skill/pdf2midi/SKILL.md`, which `make install` links into
+`~/.claude/skills`. It holds the whole procedure: inspect the PDF, make
+the drafts, correct every bar against the score images, cross-check
+against the piano reduction, deliver the MIDI. Open Claude Code in the
+folder with the PDF and ask, for example:
+
+> Make rehearsal MIDI files from Park.pdf, one per song, choir parts only.
+
+or type `/pdf2midi Park.pdf`. Claude reads the score images itself, which
+is what makes difficult music feasible, but it is a careful reader, not an
+infallible one: listen to the result against the score.
+
 ## Install
 
 Needs macOS (tested) or Linux (untested), Python 3.8 or newer, and on
@@ -56,8 +71,8 @@ macOS [Homebrew](https://brew.sh).
 
 This installs poppler, Audiveris (into `/Applications`; its AGPL licence
 prompt is accepted for you) and the text-recognition data Audiveris needs,
-and links the command `pdf2midi` into `~/bin` (`make install BINDIR=/some/dir`
-to put it elsewhere). `make check` shows whether everything is in place.
+links the command `pdf2midi` into `~/bin` (`make install BINDIR=/some/dir`
+to put it elsewhere) and the Claude Code skill into `~/.claude/skills`. `make check` shows whether everything is in place.
 `pdf2midi` itself uses only the Python standard library.
 
 ## Use
